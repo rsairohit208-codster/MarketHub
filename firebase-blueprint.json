@@ -1,0 +1,305 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Allowlisted platform administrator record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private customer account profile containing PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "role": { "type": "string", "enum": ["customer"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "phone", "role", "createdAt", "updatedAt"]
+    },
+    "IndianAddress": {
+      "title": "IndianAddress",
+      "description": "Customer delivery address in India with 6-digit PIN code.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 10, "maxLength": 15, "pattern": "^[0-9+\\-\\s]{10,15}$" },
+        "line1": { "type": "string", "minLength": 4, "maxLength": 200 },
+        "line2": { "type": "string", "maxLength": 200 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "state": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "pincode": { "type": "string", "minLength": 6, "maxLength": 6, "pattern": "^[1-9][0-9]{5}$" },
+        "label": { "type": "string", "enum": ["Home", "Work", "Other"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "fullName", "phone", "line1", "line2", "city", "state", "pincode", "label", "createdAt"]
+    },
+    "CartItem": {
+      "title": "CartItem",
+      "description": "Shopping bag line item scoped to a customer.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "sellerState": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "priceInr": { "type": "number" },
+        "gstRate": { "type": "number" },
+        "hsnCode": { "type": "string", "maxLength": 12 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "quantity": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "productId", "sellerId", "sellerName", "sellerState", "title", "priceInr", "gstRate", "hsnCode", "imageUrl", "quantity", "updatedAt"]
+    },
+    "WishlistItem": {
+      "title": "WishlistItem",
+      "description": "Saved wishlist product scoped to a customer.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "priceInr": { "type": "number" },
+        "sellerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "productId", "title", "priceInr", "sellerName", "imageUrl", "createdAt"]
+    },
+    "Seller": {
+      "title": "Seller",
+      "description": "Public Indian seller storefront profile without PII.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "state": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "pincode": { "type": "string", "minLength": 6, "maxLength": 6, "pattern": "^[1-9][0-9]{5}$" },
+        "category": { "type": "string", "enum": ["Apparel & Handloom", "Home & Living", "Electronics & Audio", "Leather & Carry", "Gourmet & Pantry", "Wellness & Care"] },
+        "gstVerified": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected", "suspended"] },
+        "commissionRate": { "type": "number" },
+        "rating": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "businessName", "tagline", "city", "state", "pincode", "category", "gstVerified", "status", "commissionRate", "rating", "createdAt", "updatedAt"]
+    },
+    "SellerCompliance": {
+      "title": "SellerCompliance",
+      "description": "Private GST, PAN, contact, and payout info for a seller.",
+      "type": "object",
+      "properties": {
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "phone": { "type": "string", "minLength": 10, "maxLength": 15 },
+        "gstin": { "type": "string", "minLength": 15, "maxLength": 15, "pattern": "^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$" },
+        "pan": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[A-Z]{5}[0-9]{4}[A-Z]{1}$" },
+        "upiId": { "type": "string", "maxLength": 100 },
+        "bankAccountLast4": { "type": "string", "maxLength": 4 },
+        "businessAddress": { "type": "string", "minLength": 5, "maxLength": 250 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sellerId", "ownerId", "email", "phone", "gstin", "pan", "upiId", "bankAccountLast4", "businessAddress", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Marketplace product listing owned by an approved seller.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "sellerState": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1200 },
+        "category": { "type": "string", "enum": ["Apparel & Handloom", "Home & Living", "Electronics & Audio", "Leather & Carry", "Gourmet & Pantry", "Wellness & Care"] },
+        "priceInr": { "type": "number" },
+        "mrpInr": { "type": "number" },
+        "gstRate": { "type": "number" },
+        "hsnCode": { "type": "string", "minLength": 4, "maxLength": 10 },
+        "stock": { "type": "number" },
+        "sku": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "accentTone": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["active", "draft", "paused"] },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sellerId", "ownerId", "sellerName", "sellerState", "title", "description", "category", "priceInr", "mrpInr", "gstRate", "hsnCode", "stock", "sku", "imageUrl", "accentTone", "status", "rating", "reviewCount", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Order header summarizing payment, GST totals, and platform commission.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderNumber": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "buyerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "shippingCity": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "shippingState": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "shippingPincode": { "type": "string", "minLength": 6, "maxLength": 6, "pattern": "^[1-9][0-9]{5}$" },
+        "paymentMethod": { "type": "string", "enum": ["upi", "card", "netbanking", "cod"] },
+        "paymentStatus": { "type": "string", "enum": ["paid", "pending_cod", "sandbox_paid", "refunded"] },
+        "paymentRef": { "type": "string", "maxLength": 120 },
+        "orderStatus": { "type": "string", "enum": ["placed", "processing", "shipped", "delivered", "cancelled"] },
+        "subtotalInr": { "type": "number" },
+        "cgstInr": { "type": "number" },
+        "sgstInr": { "type": "number" },
+        "igstInr": { "type": "number" },
+        "gstTotalInr": { "type": "number" },
+        "shippingInr": { "type": "number" },
+        "totalInr": { "type": "number" },
+        "platformCommissionInr": { "type": "number" },
+        "sellerPayoutTotalInr": { "type": "number" },
+        "itemCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderNumber", "buyerId", "buyerName", "shippingCity", "shippingState", "shippingPincode", "paymentMethod", "paymentStatus", "paymentRef", "orderStatus", "subtotalInr", "cgstInr", "sgstInr", "igstInr", "gstTotalInr", "shippingInr", "totalInr", "platformCommissionInr", "sellerPayoutTotalInr", "itemCount", "createdAt", "updatedAt"]
+    },
+    "OrderShippingPrivate": {
+      "title": "OrderShippingPrivate",
+      "description": "Private full delivery address and contact info for an order.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 10, "maxLength": 15 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "line1": { "type": "string", "minLength": 4, "maxLength": 200 },
+        "line2": { "type": "string", "maxLength": 200 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "state": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "pincode": { "type": "string", "minLength": 6, "maxLength": 6, "pattern": "^[1-9][0-9]{5}$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "buyerId", "fullName", "phone", "email", "line1", "line2", "city", "state", "pincode", "createdAt"]
+    },
+    "OrderItem": {
+      "title": "OrderItem",
+      "description": "Sub-order line item linking a customer order to an independent seller for fulfillment, commission, and returns.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderNumber": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "buyerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerOwnerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "hsnCode": { "type": "string", "maxLength": 12 },
+        "quantity": { "type": "number" },
+        "unitPriceInr": { "type": "number" },
+        "subtotalInr": { "type": "number" },
+        "gstRate": { "type": "number" },
+        "cgstInr": { "type": "number" },
+        "sgstInr": { "type": "number" },
+        "igstInr": { "type": "number" },
+        "gstInr": { "type": "number" },
+        "commissionRate": { "type": "number" },
+        "commissionInr": { "type": "number" },
+        "sellerNetInr": { "type": "number" },
+        "shippingCity": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "shippingState": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "shippingPincode": { "type": "string", "minLength": 6, "maxLength": 6, "pattern": "^[1-9][0-9]{5}$" },
+        "paymentMethod": { "type": "string", "enum": ["upi", "card", "netbanking", "cod"] },
+        "fulfillmentStatus": { "type": "string", "enum": ["placed", "packed", "shipped", "delivered", "cancelled", "return_requested", "returned", "refunded"] },
+        "courier": { "type": "string", "maxLength": 80 },
+        "trackingId": { "type": "string", "maxLength": 80 },
+        "returnReason": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderId", "orderNumber", "buyerId", "buyerName", "sellerId", "sellerOwnerId", "sellerName", "productId", "title", "imageUrl", "hsnCode", "quantity", "unitPriceInr", "subtotalInr", "gstRate", "cgstInr", "sgstInr", "igstInr", "gstInr", "commissionRate", "commissionInr", "sellerNetInr", "shippingCity", "shippingState", "shippingPincode", "paymentMethod", "fulfillmentStatus", "courier", "trackingId", "returnReason", "createdAt", "updatedAt"]
+    },
+    "Payout": {
+      "title": "Payout",
+      "description": "Seller payout request and settlement ledger record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerOwnerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "amountInr": { "type": "number" },
+        "destinationMasked": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "status": { "type": "string", "enum": ["requested", "approved", "paid", "rejected"] },
+        "referenceId": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sellerId", "sellerOwnerId", "sellerName", "amountInr", "destinationMasked", "status", "referenceId", "createdAt", "updatedAt"]
+    },
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Marketplace-wide commission and shipping configuration.",
+      "type": "object",
+      "properties": {
+        "defaultCommissionRate": { "type": "number" },
+        "freeShippingThresholdInr": { "type": "number" },
+        "flatShippingInr": { "type": "number" },
+        "supportEmail": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["defaultCommissionRate", "freeShippingThresholdInr", "flatShippingInr", "supportEmail", "updatedAt"]
+    },
+    "SeedStatus": {
+      "title": "SeedStatus",
+      "description": "Sentinel flag ensuring one-time catalog initialization.",
+      "type": "object",
+      "properties": {
+        "seeded": { "type": "boolean" },
+        "seededBy": { "type": "string", "maxLength": 128 },
+        "seededAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seeded", "seededBy", "seededAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": { "schema": { "$ref": "#/entities/AdminRecord" }, "description": "Admin role allowlist documents." },
+    "/users/{uid}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Private customer account profiles." },
+    "/users/{uid}/addresses/{addressId}": { "schema": { "$ref": "#/entities/IndianAddress" }, "description": "Customer saved Indian delivery addresses." },
+    "/users/{uid}/cart/{itemId}": { "schema": { "$ref": "#/entities/CartItem" }, "description": "Customer shopping bag items." },
+    "/users/{uid}/wishlist/{productId}": { "schema": { "$ref": "#/entities/WishlistItem" }, "description": "Customer saved wishlist products." },
+    "/sellers/{sellerId}": { "schema": { "$ref": "#/entities/Seller" }, "description": "Public seller storefront profiles." },
+    "/sellers/{sellerId}/private/compliance": { "schema": { "$ref": "#/entities/SellerCompliance" }, "description": "Private seller GST, PAN, and payout info." },
+    "/products/{productId}": { "schema": { "$ref": "#/entities/Product" }, "description": "Public marketplace product listings." },
+    "/orders/{orderId}": { "schema": { "$ref": "#/entities/Order" }, "description": "Customer order summaries and GST totals." },
+    "/orders/{orderId}/private/shipping": { "schema": { "$ref": "#/entities/OrderShippingPrivate" }, "description": "Private buyer shipping address and contact details." },
+    "/orderItems/{itemId}": { "schema": { "$ref": "#/entities/OrderItem" }, "description": "Per-seller sub-order line items for fulfillment and commissions." },
+    "/payouts/{payoutId}": { "schema": { "$ref": "#/entities/Payout" }, "description": "Seller payout requests and settlement ledger." },
+    "/settings/platform": { "schema": { "$ref": "#/entities/PlatformSettings" }, "description": "Platform commission and shipping configuration." },
+    "/meta/seedStatus": { "schema": { "$ref": "#/entities/SeedStatus" }, "description": "One-time demo catalog initialization flag." }
+  }
+}

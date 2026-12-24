@@ -1,0 +1,689 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -----------------------------------------------------------------------
+    // Hardened Global Primitives
+    // -----------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'rsairohit2008@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidPincode(pin) {
+      return pin is string && pin.size() == 6 && pin.matches('^[1-9][0-9]{5}$');
+    }
+
+    function isValidCategory(cat) {
+      return cat is string && cat in [
+        'Apparel & Handloom',
+        'Home & Living',
+        'Electronics & Audio',
+        'Leather & Carry',
+        'Gourmet & Pantry',
+        'Wellness & Care'
+      ];
+    }
+
+    function isValidImageUrl(url) {
+      return url is string && url.size() <= 500 && (
+        url == '' ||
+        url.matches('^/src/assets/.*') ||
+        url.matches('^https://.*')
+      );
+    }
+
+    // -----------------------------------------------------------------------
+    // Validation Blueprints
+    // -----------------------------------------------------------------------
+    function isValidUserProfile(d) {
+      return d.uid is string && d.uid.size() >= 1 && d.uid.size() <= 128 && d.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        d.displayName is string && d.displayName.size() >= 1 && d.displayName.size() <= 120 &&
+        d.email is string && d.email.size() >= 3 && d.email.size() <= 200 &&
+        d.phone is string && d.phone.size() <= 20 &&
+        d.role is string && d.role == 'customer' &&
+        d.createdAt is timestamp &&
+        d.updatedAt is timestamp;
+    }
+
+    function isValidAddress(d) {
+      return isValidId(d.id) &&
+        isValidId(d.userId) &&
+        d.fullName is string && d.fullName.size() >= 2 && d.fullName.size() <= 120 &&
+        d.phone is string && d.phone.size() >= 10 && d.phone.size() <= 15 && d.phone.matches('^[0-9+\\-\\s]{10,15}$') &&
+        d.line1 is string && d.line1.size() >= 4 && d.line1.size() <= 200 &&
+        d.line2 is string && d.line2.size() <= 200 &&
+        d.city is string && d.city.size() >= 2 && d.city.size() <= 80 &&
+        d.state is string && d.state.size() >= 2 && d.state.size() <= 80 &&
+        isValidPincode(d.pincode) &&
+        d.label is string && d.label in ['Home', 'Work', 'Other'] &&
+        d.createdAt is timestamp;
+    }
+
+    function isValidCartItem(d) {
+      return isValidId(d.id) &&
+        isValidId(d.userId) &&
+        isValidId(d.productId) &&
+        isValidId(d.sellerId) &&
+        d.sellerName is string && d.sellerName.size() >= 1 && d.sellerName.size() <= 120 &&
+        d.sellerState is string && d.sellerState.size() >= 2 && d.sellerState.size() <= 80 &&
+        d.title is string && d.title.size() >= 1 && d.title.size() <= 140 &&
+        d.priceInr is number && d.priceInr > 0 && d.priceInr <= 10000000 &&
+        d.gstRate is number && d.gstRate >= 0 && d.gstRate <= 28 &&
+        d.hsnCode is string && d.hsnCode.size() <= 12 &&
+        isValidImageUrl(d.imageUrl) &&
+        d.quantity is number && d.quantity >= 1 && d.quantity <= 50 &&
+        d.updatedAt is timestamp;
+    }
+
+    function isValidWishlistItem(d) {
+      return isValidId(d.id) &&
+        isValidId(d.userId) &&
+        isValidId(d.productId) &&
+        d.title is string && d.title.size() >= 1 && d.title.size() <= 140 &&
+        d.priceInr is number && d.priceInr > 0 && d.priceInr <= 10000000 &&
+        d.sellerName is string && d.sellerName.size() >= 1 && d.sellerName.size() <= 120 &&
+        isValidImageUrl(d.imageUrl) &&
+        d.createdAt is timestamp;
+    }
+
+    function isValidSeller(d) {
+      return isValidId(d.id) &&
+        isValidId(d.ownerId) &&
+        d.businessName is string && d.businessName.size() >= 2 && d.businessName.size() <= 120 &&
+        d.tagline is string && d.tagline.size() <= 200 &&
+        d.city is string && d.city.size() >= 2 && d.city.size() <= 80 &&
+        d.state is string && d.state.size() >= 2 && d.state.size() <= 80 &&
+        isValidPincode(d.pincode) &&
+        isValidCategory(d.category) &&
+        d.gstVerified is bool &&
+        d.status is string && d.status in ['pending', 'approved', 'rejected', 'suspended'] &&
+        d.commissionRate is number && d.commissionRate >= 0 && d.commissionRate <= 40 &&
+        d.rating is number && d.rating >= 0 && d.rating <= 5 &&
+        d.createdAt is timestamp &&
+        d.updatedAt is timestamp;
+    }
+
+    function isValidSellerCompliance(d) {
+      return isValidId(d.sellerId) &&
+        isValidId(d.ownerId) &&
+        d.email is string && d.email.size() >= 3 && d.email.size() <= 200 &&
+        d.phone is string && d.phone.size() >= 10 && d.phone.size() <= 15 &&
+        d.gstin is string && d.gstin.size() == 15 && d.gstin.matches('^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$') &&
+        d.pan is string && d.pan.size() == 10 && d.pan.matches('^[A-Z]{5}[0-9]{4}[A-Z]{1}$') &&
+        d.upiId is string && d.upiId.size() <= 100 &&
+        d.bankAccountLast4 is string && d.bankAccountLast4.size() <= 4 &&
+        d.businessAddress is string && d.businessAddress.size() >= 5 && d.businessAddress.size() <= 250 &&
+        d.createdAt is timestamp &&
+        d.updatedAt is timestamp;
+    }
+
+    function isValidProduct(d) {
+      return isValidId(d.id) &&
+        isValidId(d.sellerId) &&
+        isValidId(d.ownerId) &&
+        d.sellerName is string && d.sellerName.size() >= 2 && d.sellerName.size() <= 120 &&
+        d.sellerState is string && d.sellerState.size() >= 2 && d.sellerState.size() <= 80 &&
+        d.title is string && d.title.size() >= 3 && d.title.size() <= 140 &&
+        d.description is string && d.description.size() >= 10 && d.description.size() <= 1200 &&
+        isValidCategory(d.category) &&
+        d.priceInr is number && d.priceInr > 0 && d.priceInr <= 10000000 &&
+        d.mrpInr is number && d.mrpInr >= d.priceInr && d.mrpInr <= 10000000 &&
+        d.gstRate is number && d.gstRate in [0, 5, 12, 18, 28] &&
+        d.hsnCode is string && d.hsnCode.size() >= 4 && d.hsnCode.size() <= 10 &&
+        d.stock is number && d.stock >= 0 && d.stock <= 100000 &&
+        d.sku is string && d.sku.size() >= 2 && d.sku.size() <= 40 &&
+        isValidImageUrl(d.imageUrl) &&
+        d.accentTone is string && d.accentTone.size() <= 40 &&
+        d.status is string && d.status in ['active', 'draft', 'paused'] &&
+        d.rating is number && d.rating >= 0 && d.rating <= 5 &&
+        d.reviewCount is number && d.reviewCount >= 0 &&
+        d.createdAt is timestamp &&
+        d.updatedAt is timestamp;
+    }
+
+    function isValidOrder(d) {
+      return isValidId(d.id) &&
+        d.orderNumber is string && d.orderNumber.size() >= 4 && d.orderNumber.size() <= 32 &&
+        isValidId(d.buyerId) &&
+        d.buyerName is string && d.buyerName.size() >= 2 && d.buyerName.size() <= 120 &&
+        d.shippingCity is string && d.shippingCity.size() >= 2 && d.shippingCity.size() <= 80 &&
+        d.shippingState is string && d.shippingState.size() >= 2 && d.shippingState.size() <= 80 &&
+        isValidPincode(d.shippingPincode) &&
+        d.paymentMethod is string && d.paymentMethod in ['upi', 'card', 'netbanking', 'cod'] &&
+        d.paymentStatus is string && d.paymentStatus in ['paid', 'pending_cod', 'sandbox_paid', 'refunded'] &&
+        d.paymentRef is string && d.paymentRef.size() <= 120 &&
+        d.orderStatus is string && d.orderStatus in ['placed', 'processing', 'shipped', 'delivered', 'cancelled'] &&
+        d.subtotalInr is number && d.subtotalInr >= 0 && d.subtotalInr <= 50000000 &&
+        d.cgstInr is number && d.cgstInr >= 0 &&
+        d.sgstInr is number && d.sgstInr >= 0 &&
+        d.igstInr is number && d.igstInr >= 0 &&
+        d.gstTotalInr is number && d.gstTotalInr >= 0 &&
+        d.shippingInr is number && d.shippingInr >= 0 &&
+        d.totalInr is number && d.totalInr > 0 && d.totalInr <= 60000000 &&
+        d.platformCommissionInr is number && d.platformCommissionInr >= 0 &&
+        d.sellerPayoutTotalInr is number && d.sellerPayoutTotalInr >= 0 &&
+        d.itemCount is number && d.itemCount >= 1 && d.itemCount <= 100 &&
+        d.createdAt is timestamp &&
+        d.updatedAt is timestamp;
+    }
+
+    function isValidOrderShipping(d) {
+      return isValidId(d.orderId) &&
+        isValidId(d.buyerId) &&
+        d.fullName is string && d.fullName.size() >= 2 && d.fullName.size() <= 120 &&
+        d.phone is string && d.phone.size() >= 10 && d.phone.size() <= 15 &&
+        d.email is string && d.email.size() >= 3 && d.email.size() <= 200 &&
+        d.line1 is string && d.line1.size() >= 4 && d.line1.size() <= 200 &&
+        d.line2 is string && d.line2.size() <= 200 &&
+        d.city is string && d.city.size() >= 2 && d.city.size() <= 80 &&
+        d.state is string && d.state.size() >= 2 && d.state.size() <= 80 &&
+        isValidPincode(d.pincode) &&
+        d.createdAt is timestamp;
+    }
+
+    function isValidOrderItem(d) {
+      return isValidId(d.id) &&
+        isValidId(d.orderId) &&
+        d.orderNumber is string && d.orderNumber.size() >= 4 && d.orderNumber.size() <= 32 &&
+        isValidId(d.buyerId) &&
+        d.buyerName is string && d.buyerName.size() >= 2 && d.buyerName.size() <= 120 &&
+        isValidId(d.sellerId) &&
+        isValidId(d.sellerOwnerId) &&
+        d.sellerName is string && d.sellerName.size() >= 2 && d.sellerName.size() <= 120 &&
+        isValidId(d.productId) &&
+        d.title is string && d.title.size() >= 1 && d.title.size() <= 140 &&
+        isValidImageUrl(d.imageUrl) &&
+        d.hsnCode is string && d.hsnCode.size() <= 12 &&
+        d.quantity is number && d.quantity >= 1 && d.quantity <= 50 &&
+        d.unitPriceInr is number && d.unitPriceInr > 0 && d.unitPriceInr <= 10000000 &&
+        d.subtotalInr is number && d.subtotalInr > 0 &&
+        d.gstRate is number && d.gstRate >= 0 && d.gstRate <= 28 &&
+        d.cgstInr is number && d.cgstInr >= 0 &&
+        d.sgstInr is number && d.sgstInr >= 0 &&
+        d.igstInr is number && d.igstInr >= 0 &&
+        d.gstInr is number && d.gstInr >= 0 &&
+        d.commissionRate is number && d.commissionRate >= 0 && d.commissionRate <= 40 &&
+        d.commissionInr is number && d.commissionInr >= 0 &&
+        d.sellerNetInr is number && d.sellerNetInr >= 0 &&
+        d.shippingCity is string && d.shippingCity.size() >= 2 && d.shippingCity.size() <= 80 &&
+        d.shippingState is string && d.shippingState.size() >= 2 && d.shippingState.size() <= 80 &&
+        isValidPincode(d.shippingPincode) &&
+        d.paymentMethod is string && d.paymentMethod in ['upi', 'card', 'netbanking', 'cod'] &&
+        d.fulfillmentStatus is string && d.fulfillmentStatus in ['placed', 'packed', 'shipped', 'delivered', 'cancelled', 'return_requested', 'returned', 'refunded'] &&
+        d.courier is string && d.courier.size() <= 80 &&
+        d.trackingId is string && d.trackingId.size() <= 80 &&
+        d.returnReason is string && d.returnReason.size() <= 300 &&
+        d.createdAt is timestamp &&
+        d.updatedAt is timestamp;
+    }
+
+    function isValidPayout(d) {
+      return isValidId(d.id) &&
+        isValidId(d.sellerId) &&
+        isValidId(d.sellerOwnerId) &&
+        d.sellerName is string && d.sellerName.size() >= 2 && d.sellerName.size() <= 120 &&
+        d.amountInr is number && d.amountInr > 0 && d.amountInr <= 50000000 &&
+        d.destinationMasked is string && d.destinationMasked.size() >= 3 && d.destinationMasked.size() <= 100 &&
+        d.status is string && d.status in ['requested', 'approved', 'paid', 'rejected'] &&
+        d.referenceId is string && d.referenceId.size() <= 80 &&
+        d.createdAt is timestamp &&
+        d.updatedAt is timestamp;
+    }
+
+    function isValidSettings(d) {
+      return d.defaultCommissionRate is number && d.defaultCommissionRate >= 0 && d.defaultCommissionRate <= 40 &&
+        d.freeShippingThresholdInr is number && d.freeShippingThresholdInr >= 0 && d.freeShippingThresholdInr <= 100000 &&
+        d.flatShippingInr is number && d.flatShippingInr >= 0 && d.flatShippingInr <= 2000 &&
+        d.supportEmail is string && d.supportEmail.size() >= 3 && d.supportEmail.size() <= 200 &&
+        d.updatedAt is timestamp;
+    }
+
+    // -----------------------------------------------------------------------
+    // Connection Probe (non-PII)
+    // -----------------------------------------------------------------------
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // -----------------------------------------------------------------------
+    // Admins Allowlist
+    // -----------------------------------------------------------------------
+    match /admins/{uid} {
+      allow get: if isVerified() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(uid) &&
+        incoming().keys().hasAll(['uid', 'email', 'createdAt']) &&
+        incoming().keys().hasOnly(['uid', 'email', 'createdAt']) &&
+        incoming().uid == uid &&
+        incoming().email is string && incoming().email.size() <= 200 &&
+        incoming().createdAt == request.time;
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // -----------------------------------------------------------------------
+    // Users (Private PII) & Subcollections
+    // -----------------------------------------------------------------------
+    match /users/{uid} {
+      allow get: if isVerified() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() && isValidId(uid) &&
+        request.auth.uid == uid &&
+        isValidUserProfile(incoming()) &&
+        incoming().keys().hasAll(['uid', 'displayName', 'email', 'phone', 'role', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['uid', 'displayName', 'email', 'phone', 'role', 'createdAt', 'updatedAt']) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(uid) &&
+        isValidUserProfile(incoming()) &&
+        (
+          isAdmin() ||
+          (
+            request.auth.uid == uid &&
+            incoming().uid == existing().uid &&
+            incoming().email == existing().email &&
+            incoming().role == existing().role &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(uid);
+
+      match /addresses/{addressId} {
+        allow get: if isVerified() && isValidId(uid) && isValidId(addressId) && (request.auth.uid == uid || isAdmin());
+        allow list: if isVerified() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+        allow create: if isVerified() && isValidId(uid) && isValidId(addressId) &&
+          request.auth.uid == uid &&
+          isValidAddress(incoming()) &&
+          incoming().keys().hasAll(['id', 'userId', 'fullName', 'phone', 'line1', 'line2', 'city', 'state', 'pincode', 'label', 'createdAt']) &&
+          incoming().keys().hasOnly(['id', 'userId', 'fullName', 'phone', 'line1', 'line2', 'city', 'state', 'pincode', 'label', 'createdAt']) &&
+          incoming().id == addressId &&
+          incoming().userId == uid &&
+          incoming().createdAt == request.time;
+        allow update: if isVerified() && isValidId(uid) && isValidId(addressId) &&
+          isValidAddress(incoming()) &&
+          request.auth.uid == uid &&
+          incoming().id == existing().id &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'line1', 'line2', 'city', 'state', 'pincode', 'label']);
+        allow delete: if isVerified() && isValidId(uid) && isValidId(addressId) && (request.auth.uid == uid || isAdmin());
+      }
+
+      match /cart/{itemId} {
+        allow get: if isVerified() && isValidId(uid) && isValidId(itemId) && request.auth.uid == uid;
+        allow list: if isVerified() && isValidId(uid) && request.auth.uid == uid;
+        allow create: if isVerified() && isValidId(uid) && isValidId(itemId) &&
+          request.auth.uid == uid &&
+          isValidCartItem(incoming()) &&
+          incoming().keys().hasAll(['id', 'userId', 'productId', 'sellerId', 'sellerName', 'sellerState', 'title', 'priceInr', 'gstRate', 'hsnCode', 'imageUrl', 'quantity', 'updatedAt']) &&
+          incoming().keys().hasOnly(['id', 'userId', 'productId', 'sellerId', 'sellerName', 'sellerState', 'title', 'priceInr', 'gstRate', 'hsnCode', 'imageUrl', 'quantity', 'updatedAt']) &&
+          incoming().id == itemId &&
+          incoming().userId == uid &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerified() && isValidId(uid) && isValidId(itemId) &&
+          request.auth.uid == uid &&
+          isValidCartItem(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().userId == existing().userId &&
+          incoming().productId == existing().productId &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'priceInr', 'updatedAt']);
+        allow delete: if isVerified() && isValidId(uid) && isValidId(itemId) && request.auth.uid == uid;
+      }
+
+      match /wishlist/{productId} {
+        allow get: if isVerified() && isValidId(uid) && isValidId(productId) && request.auth.uid == uid;
+        allow list: if isVerified() && isValidId(uid) && request.auth.uid == uid;
+        allow create: if isVerified() && isValidId(uid) && isValidId(productId) &&
+          request.auth.uid == uid &&
+          isValidWishlistItem(incoming()) &&
+          incoming().keys().hasAll(['id', 'userId', 'productId', 'title', 'priceInr', 'sellerName', 'imageUrl', 'createdAt']) &&
+          incoming().keys().hasOnly(['id', 'userId', 'productId', 'title', 'priceInr', 'sellerName', 'imageUrl', 'createdAt']) &&
+          incoming().id == productId &&
+          incoming().productId == productId &&
+          incoming().userId == uid &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(uid) && isValidId(productId) && request.auth.uid == uid;
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // Sellers (Public Storefront) & Private Compliance Subcollection
+    // -----------------------------------------------------------------------
+    match /sellers/{sellerId} {
+      allow get: if isValidId(sellerId) && (
+        resource.data.status == 'approved' ||
+        (isVerified() && (resource.data.ownerId == request.auth.uid || isAdmin()))
+      );
+      allow list: if resource.data.status == 'approved' ||
+        (isVerified() && (resource.data.ownerId == request.auth.uid || isAdmin()));
+      allow create: if isVerified() && isValidId(sellerId) &&
+        isValidSeller(incoming()) &&
+        incoming().keys().hasAll(['id', 'ownerId', 'businessName', 'tagline', 'city', 'state', 'pincode', 'category', 'gstVerified', 'status', 'commissionRate', 'rating', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['id', 'ownerId', 'businessName', 'tagline', 'city', 'state', 'pincode', 'category', 'gstVerified', 'status', 'commissionRate', 'rating', 'createdAt', 'updatedAt']) &&
+        incoming().id == sellerId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            incoming().ownerId == request.auth.uid &&
+            incoming().status == 'pending' &&
+            incoming().gstVerified == false &&
+            incoming().commissionRate == 10 &&
+            incoming().rating == 0
+          )
+        );
+      allow update: if isVerified() && isValidId(sellerId) &&
+        isValidSeller(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'gstVerified', 'commissionRate', 'rating', 'businessName', 'tagline', 'city', 'state', 'pincode', 'category', 'updatedAt'])
+          ) ||
+          (
+            existing().ownerId == request.auth.uid &&
+            incoming().status == existing().status &&
+            incoming().gstVerified == existing().gstVerified &&
+            incoming().commissionRate == existing().commissionRate &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['businessName', 'tagline', 'city', 'state', 'pincode', 'category', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(sellerId);
+
+      match /private/compliance {
+        allow get: if isVerified() && isValidId(sellerId) && (
+          isAdmin() ||
+          get(/databases/$(database)/documents/sellers/$(sellerId)).data.ownerId == request.auth.uid
+        );
+        allow list: if false;
+        allow create: if isVerified() && isValidId(sellerId) &&
+          isValidSellerCompliance(incoming()) &&
+          incoming().keys().hasAll(['sellerId', 'ownerId', 'email', 'phone', 'gstin', 'pan', 'upiId', 'bankAccountLast4', 'businessAddress', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['sellerId', 'ownerId', 'email', 'phone', 'gstin', 'pan', 'upiId', 'bankAccountLast4', 'businessAddress', 'createdAt', 'updatedAt']) &&
+          incoming().sellerId == sellerId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (
+            isAdmin() ||
+            (
+              incoming().ownerId == request.auth.uid &&
+              getAfter(/databases/$(database)/documents/sellers/$(sellerId)).data.ownerId == request.auth.uid
+            )
+          );
+        allow update: if isVerified() && isValidId(sellerId) &&
+          isValidSellerCompliance(incoming()) &&
+          incoming().sellerId == existing().sellerId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            isAdmin() ||
+            (
+              existing().ownerId == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'upiId', 'bankAccountLast4', 'businessAddress', 'updatedAt'])
+            )
+          );
+        allow delete: if isAdmin() && isValidId(sellerId);
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // Products (Public Catalog)
+    // -----------------------------------------------------------------------
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (
+        resource.data.status == 'active' ||
+        (isVerified() && (resource.data.ownerId == request.auth.uid || isAdmin()))
+      );
+      allow list: if resource.data.status == 'active' ||
+        (isVerified() && (resource.data.ownerId == request.auth.uid || isAdmin()));
+      allow create: if isVerified() && isValidId(productId) &&
+        isValidProduct(incoming()) &&
+        incoming().keys().hasAll(['id', 'sellerId', 'ownerId', 'sellerName', 'sellerState', 'title', 'description', 'category', 'priceInr', 'mrpInr', 'gstRate', 'hsnCode', 'stock', 'sku', 'imageUrl', 'accentTone', 'status', 'rating', 'reviewCount', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['id', 'sellerId', 'ownerId', 'sellerName', 'sellerState', 'title', 'description', 'category', 'priceInr', 'mrpInr', 'gstRate', 'hsnCode', 'stock', 'sku', 'imageUrl', 'accentTone', 'status', 'rating', 'reviewCount', 'createdAt', 'updatedAt']) &&
+        incoming().id == productId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            incoming().ownerId == request.auth.uid &&
+            get(/databases/$(database)/documents/sellers/$(incoming().sellerId)).data.ownerId == request.auth.uid &&
+            get(/databases/$(database)/documents/sellers/$(incoming().sellerId)).data.status == 'approved'
+          )
+        );
+      allow update: if isVerified() && isValidId(productId) &&
+        isValidProduct(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().sellerId == existing().sellerId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'priceInr', 'mrpInr', 'gstRate', 'hsnCode', 'stock', 'sku', 'imageUrl', 'accentTone', 'status', 'rating', 'reviewCount', 'updatedAt'])
+          ) ||
+          (
+            existing().ownerId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'priceInr', 'mrpInr', 'gstRate', 'hsnCode', 'stock', 'sku', 'imageUrl', 'status', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerified() && isValidId(productId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // -----------------------------------------------------------------------
+    // Orders & Private Shipping Subcollection
+    // -----------------------------------------------------------------------
+    match /orders/{orderId} {
+      allow get: if isVerified() && isValidId(orderId) && (resource.data.buyerId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (resource.data.buyerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().keys().hasAll(['id', 'orderNumber', 'buyerId', 'buyerName', 'shippingCity', 'shippingState', 'shippingPincode', 'paymentMethod', 'paymentStatus', 'paymentRef', 'orderStatus', 'subtotalInr', 'cgstInr', 'sgstInr', 'igstInr', 'gstTotalInr', 'shippingInr', 'totalInr', 'platformCommissionInr', 'sellerPayoutTotalInr', 'itemCount', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['id', 'orderNumber', 'buyerId', 'buyerName', 'shippingCity', 'shippingState', 'shippingPincode', 'paymentMethod', 'paymentStatus', 'paymentRef', 'orderStatus', 'subtotalInr', 'cgstInr', 'sgstInr', 'igstInr', 'gstTotalInr', 'shippingInr', 'totalInr', 'platformCommissionInr', 'sellerPayoutTotalInr', 'itemCount', 'createdAt', 'updatedAt']) &&
+        incoming().id == orderId &&
+        incoming().buyerId == request.auth.uid &&
+        incoming().orderStatus == 'placed' &&
+        incoming().paymentStatus in ['pending_cod', 'sandbox_paid', 'paid'] &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().buyerId == existing().buyerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'paymentStatus', 'updatedAt'])
+          ) ||
+          (
+            existing().buyerId == request.auth.uid &&
+            existing().orderStatus in ['placed', 'processing'] &&
+            incoming().orderStatus == 'cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(orderId);
+
+      match /private/shipping {
+        allow get: if isVerified() && isValidId(orderId) && (
+          isAdmin() ||
+          get(/databases/$(database)/documents/orders/$(orderId)).data.buyerId == request.auth.uid
+        );
+        allow list: if false;
+        allow create: if isVerified() && isValidId(orderId) &&
+          isValidOrderShipping(incoming()) &&
+          incoming().keys().hasAll(['orderId', 'buyerId', 'fullName', 'phone', 'email', 'line1', 'line2', 'city', 'state', 'pincode', 'createdAt']) &&
+          incoming().keys().hasOnly(['orderId', 'buyerId', 'fullName', 'phone', 'email', 'line1', 'line2', 'city', 'state', 'pincode', 'createdAt']) &&
+          incoming().orderId == orderId &&
+          incoming().buyerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          getAfter(/databases/$(database)/documents/orders/$(orderId)).data.buyerId == request.auth.uid;
+        allow update, delete: if isAdmin() && isValidId(orderId);
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // Order Items (Per-Seller Sub-Order Line Items)
+    // -----------------------------------------------------------------------
+    match /orderItems/{itemId} {
+      allow get: if isVerified() && isValidId(itemId) && (
+        isAdmin() ||
+        resource.data.buyerId == request.auth.uid ||
+        resource.data.sellerOwnerId == request.auth.uid
+      );
+      allow list: if isVerified() && (
+        isAdmin() ||
+        resource.data.buyerId == request.auth.uid ||
+        resource.data.sellerOwnerId == request.auth.uid
+      );
+      allow create: if isVerified() && isValidId(itemId) &&
+        isValidOrderItem(incoming()) &&
+        incoming().keys().hasAll(['id', 'orderId', 'orderNumber', 'buyerId', 'buyerName', 'sellerId', 'sellerOwnerId', 'sellerName', 'productId', 'title', 'imageUrl', 'hsnCode', 'quantity', 'unitPriceInr', 'subtotalInr', 'gstRate', 'cgstInr', 'sgstInr', 'igstInr', 'gstInr', 'commissionRate', 'commissionInr', 'sellerNetInr', 'shippingCity', 'shippingState', 'shippingPincode', 'paymentMethod', 'fulfillmentStatus', 'courier', 'trackingId', 'returnReason', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['id', 'orderId', 'orderNumber', 'buyerId', 'buyerName', 'sellerId', 'sellerOwnerId', 'sellerName', 'productId', 'title', 'imageUrl', 'hsnCode', 'quantity', 'unitPriceInr', 'subtotalInr', 'gstRate', 'cgstInr', 'sgstInr', 'igstInr', 'gstInr', 'commissionRate', 'commissionInr', 'sellerNetInr', 'shippingCity', 'shippingState', 'shippingPincode', 'paymentMethod', 'fulfillmentStatus', 'courier', 'trackingId', 'returnReason', 'createdAt', 'updatedAt']) &&
+        incoming().id == itemId &&
+        incoming().buyerId == request.auth.uid &&
+        incoming().fulfillmentStatus == 'placed' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/orders/$(incoming().orderId));
+      allow update: if isVerified() && isValidId(itemId) &&
+        isValidOrderItem(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().orderId == existing().orderId &&
+        incoming().buyerId == existing().buyerId &&
+        incoming().sellerId == existing().sellerId &&
+        incoming().sellerOwnerId == existing().sellerOwnerId &&
+        incoming().subtotalInr == existing().subtotalInr &&
+        incoming().commissionInr == existing().commissionInr &&
+        incoming().sellerNetInr == existing().sellerNetInr &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['fulfillmentStatus', 'courier', 'trackingId', 'returnReason', 'updatedAt'])
+          ) ||
+          (
+            existing().sellerOwnerId == request.auth.uid &&
+            !(existing().fulfillmentStatus in ['cancelled', 'refunded']) &&
+            incoming().fulfillmentStatus in ['packed', 'shipped', 'delivered', 'returned', 'refunded'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['fulfillmentStatus', 'courier', 'trackingId', 'updatedAt'])
+          ) ||
+          (
+            existing().buyerId == request.auth.uid &&
+            existing().fulfillmentStatus in ['placed', 'packed'] &&
+            incoming().fulfillmentStatus == 'cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['fulfillmentStatus', 'updatedAt'])
+          ) ||
+          (
+            existing().buyerId == request.auth.uid &&
+            existing().fulfillmentStatus == 'delivered' &&
+            incoming().fulfillmentStatus == 'return_requested' &&
+            incoming().returnReason.size() >= 5 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['fulfillmentStatus', 'returnReason', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(itemId);
+    }
+
+    // -----------------------------------------------------------------------
+    // Seller Payouts Ledger
+    // -----------------------------------------------------------------------
+    match /payouts/{payoutId} {
+      allow get: if isVerified() && isValidId(payoutId) && (
+        isAdmin() ||
+        resource.data.sellerOwnerId == request.auth.uid
+      );
+      allow list: if isVerified() && (
+        isAdmin() ||
+        resource.data.sellerOwnerId == request.auth.uid
+      );
+      allow create: if isVerified() && isValidId(payoutId) &&
+        isValidPayout(incoming()) &&
+        incoming().keys().hasAll(['id', 'sellerId', 'sellerOwnerId', 'sellerName', 'amountInr', 'destinationMasked', 'status', 'referenceId', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['id', 'sellerId', 'sellerOwnerId', 'sellerName', 'amountInr', 'destinationMasked', 'status', 'referenceId', 'createdAt', 'updatedAt']) &&
+        incoming().id == payoutId &&
+        incoming().sellerOwnerId == request.auth.uid &&
+        incoming().status == 'requested' &&
+        incoming().referenceId == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        get(/databases/$(database)/documents/sellers/$(incoming().sellerId)).data.ownerId == request.auth.uid;
+      allow update: if isAdmin() && isValidId(payoutId) &&
+        isValidPayout(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().sellerId == existing().sellerId &&
+        incoming().sellerOwnerId == existing().sellerOwnerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'referenceId', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(payoutId);
+    }
+
+    // -----------------------------------------------------------------------
+    // Platform Settings & Seed Sentinel
+    // -----------------------------------------------------------------------
+    match /settings/platform {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isAdmin() &&
+        isValidSettings(incoming()) &&
+        incoming().keys().hasAll(['defaultCommissionRate', 'freeShippingThresholdInr', 'flatShippingInr', 'supportEmail', 'updatedAt']) &&
+        incoming().keys().hasOnly(['defaultCommissionRate', 'freeShippingThresholdInr', 'flatShippingInr', 'supportEmail', 'updatedAt']) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /meta/seedStatus {
+      allow get: if isVerified();
+      allow list: if false;
+      allow create, update: if isAdmin() &&
+        incoming().keys().hasAll(['seeded', 'seededBy', 'seededAt']) &&
+        incoming().keys().hasOnly(['seeded', 'seededBy', 'seededAt']) &&
+        incoming().seeded is bool &&
+        incoming().seededBy is string && incoming().seededBy.size() <= 128 &&
+        incoming().seededAt == request.time;
+      allow delete: if isAdmin();
+    }
+  }
+}

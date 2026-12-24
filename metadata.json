@@ -1,0 +1,6 @@
+{
+  "name": "MarketHub",
+  "description": "Indian multi-vendor e-commerce marketplace connecting independent verified sellers with customers, supporting INR pricing, GST invoicing, Razorpay & UPI payments, Cash on Delivery, seller earnings, and admin commission controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
